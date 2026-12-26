@@ -3,7 +3,7 @@
 
 PhotoLab 10 reads DCP camera profiles (Color Rendering > DCP Profile) and applies .cube LUTs in a
 selectable 'LUT Color Space' (LUT palette), but has no XMP RGBTable.  As with Camera Raw, the plan is
-the linear base DCP ('SonyA7M5 Linear Base', same file as profiles/camera_raw) plus a look LUT, and the
+the linear base DCP ('SonyA7M5 Linear Base', camera_raw/acr_profiles.write_base) plus a look LUT, and the
 probes measure what PhotoLab feeds the LUT:
   Probe       identity: the export shows the LUT input;
   Probe-Sq    output = input^2: is there anything after the LUT?
@@ -22,7 +22,6 @@ stays in the linear range and the look LUT puts the exposure back.
 .cube layout: LUT_3D_SIZE n, then n^3 'R G B' lines with R fastest, B slowest.
 usage: dxo_profiles.py probes | base2 | base3  -> ../profiles/dxo/
 """
-import shutil
 import sys
 from pathlib import Path
 
@@ -33,7 +32,6 @@ sys.path.insert(0, str(HERE.parent / "camera_raw"))
 import dcp  # noqa: E402
 
 OUT = HERE.parent / "profiles" / "dxo"
-BASE = HERE.parent / "profiles" / "camera_raw" / "SonyA7M5 Linear Base.dcp"
 ADOBE_STD = Path("/Library/Application Support/Adobe/CameraRaw/CameraProfiles/Adobe Standard/Sony ILCE-7M5 Adobe Standard.dcp")
 MODEL = "Sony ILCE-7M5"
 BASE2_NAME = "SonyA7M5 Linear Base v2"
@@ -91,7 +89,9 @@ def main():
     if what == "base3":
         print(write_base2(BASE3_NAME, BASE3_OFFSET))
         return
-    print(shutil.copyfile(BASE, OUT / BASE.name))
+    import acr_profiles
+    acr_profiles.OUT = OUT
+    print(acr_profiles.write_base())
     if what == "probes":
         for k, v in probes().items():
             print(write_cube(OUT / f"SonyA7M5 {k}.cube", v, f"SonyA7M5 {k}"))

@@ -30,7 +30,7 @@ Photo profiles are downloaded per camera; each ZIP holds the profiles for all th
 
 Video LUTs: **[Sony-A7-V-SLog3-Video-LUTs.zip][video-luts]**; see the [video LUT guide](profiles/video/README.md).
 
-The α7 V, α7R VI, FX2 and RX1R III have 12 native looks; the other cameras have 10 native looks plus FL2 and FL3 ported from the α7 V. The α7R III predates Creative Look (it has Creative Style only), so all 12 of its looks are ported from the α7 V. The α7 V profiles are also kept in `profiles/` in this repository.
+The α7 V, α7R VI, FX2 and RX1R III have 12 native looks; the other cameras have 10 native looks plus FL2 and FL3 ported from the α7 V. The α7R III predates Creative Look (it has Creative Style only), so all 12 of its looks are ported from the α7 V.
 
 [sony-a1]: https://github.com/751K/sony-look-bridge/releases/download/v5.0.0/Sony-A1-Creative-Looks.zip
 
@@ -146,7 +146,7 @@ The documentation is written in Chinese:
 
 | Folder | Contents |
 | --- | --- |
-| `profiles/` | α7 V photo profiles and the video LUT generation records |
+| `profiles/` | Video LUT generation records |
 | `sonylook/` | Python port of Edit's look chain and front end, ARW and Edit readers, full-image decoder |
 | `capture_one/`, `camera_raw/`, `dxo/` | Profile generation, input calibration and measurement for the three applications |
 | `camera_packs/` | Per-camera packs and the release build |

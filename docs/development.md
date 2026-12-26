@@ -49,7 +49,7 @@ python3 dxo/dxo_look.py /path/to/A7M5.ARW --write
 python3 camera_packs/build_packs.py SAMPLES_DIR OUTPUT_DIR
 ```
 
-前三条命令生成 `profiles/` 中的 α7 V 配置。`build_packs.py` 为每个机型生成一个 ZIP，包含三种后期软件的配置和由 `camera_packs/readme/` 生成的安装说明；`--cameras Sony-A7-IV,...` 可只生成部分机型，`--jobs N` 设置并行进程数，每个进程约占 0.8 GB 内存。
+前三条命令在本地 `profiles/` 下生成 α7 V 的配置，供单独调试，不纳入仓库；发布的配置均由 `build_packs.py` 生成。`build_packs.py` 为每个机型生成一个 ZIP，包含三种后期软件的配置和由 `camera_packs/readme/` 生成的安装说明；`--cameras Sony-A7-IV,...` 可只生成部分机型，`--jobs N` 设置并行进程数，每个进程约占 0.8 GB 内存。
 
 ## 生成视频 LUT
 

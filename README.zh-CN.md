@@ -30,7 +30,7 @@
 
 视频 LUT：**[Sony-A7-V-SLog3-Video-LUTs.zip][video-luts]**，使用方法见[视频 LUT 使用说明](profiles/video/README.md)。
 
-α7 V、α7R VI、FX2 与 RX1R III 包含 12 种原生外观；其余机型包含 10 种原生外观，FL2 与 FL3 从 α7 V 移植。α7R III 早于 Creative Look，机内只有 Creative Style，其 12 种外观全部从 α7 V 移植。α7 V 的配置也直接保存在仓库的 `profiles/` 中。
+α7 V、α7R VI、FX2 与 RX1R III 包含 12 种原生外观；其余机型包含 10 种原生外观，FL2 与 FL3 从 α7 V 移植。α7R III 早于 Creative Look，机内只有 Creative Style，其 12 种外观全部从 α7 V 移植。
 
 [sony-a1]: https://github.com/751K/sony-look-bridge/releases/download/v5.0.0/Sony-A1-Creative-Looks.zip
 
@@ -145,7 +145,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| `profiles/` | α7 V 的照片配置与视频 LUT 的生成记录 |
+| `profiles/` | 视频 LUT 的生成记录 |
 | `sonylook/` | Edit 外观链与前端的 Python 移植、ARW 与 Edit 读取器、整图解码器 |
 | `capture_one/`、`camera_raw/`、`dxo/` | 三种软件的配置生成、输入标定与测量 |
 | `camera_packs/` | 机型配置包与发布附件的构建 |
