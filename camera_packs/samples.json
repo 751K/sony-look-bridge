@@ -14,6 +14,13 @@
   "sha256": "4012536ee0f938d8c5c5e932bb7953a03134abbd9f3f4c664cb2526c1903d492"
  },
  {
+  "file": "Sony-A6600-ILCE-6600.ARW",
+  "model": "ILCE-6600",
+  "source": "https://raw.pixls.us/getfile.php/3590/nice/Sony%20-%20ILCE-6600%20-%2014bit%2014bit%20compressed%20(3:2).ARW",
+  "license": "CC0-1.0",
+  "sha256": "041d71d70148ca77164f19d061e3582adb34399ea5a4baba32960f2956fb0362"
+ },
+ {
   "file": "Sony-A6700-ILCE-6700.ARW",
   "model": "ILCE-6700",
   "source": "https://raw.pixls.us/getfile.php/6736/nice/Sony%20-%20ILCE-6700%20-%2014bit%20(4:3).ARW",

@@ -85,7 +85,7 @@ HueSatMap 逐格拟合色相偏移、饱和度缩放和亮度缩放，目标为�
 
 各机型包按同一流程生成，外观参数取自各机型的样张。α7 V、α7R VI、FX2 与 RX1R III 包含 12 种原生外观；其余具备 Creative Look 的机型包含 10 种原生外观，FL2 与 FL3 从 α7 V 移植：相机 RGB 按 Adobe Standard 的 D65 ForwardMatrix 换算到 α7 V 的相机 RGB，之后按 α7 V 的外观渲染。
 
-α7R III 早于 Creative Look，机内只有 Creative Style。它的 12 种外观全部按上述方法从 α7 V 移植，机内的 Creative Style 参数不使用；因此其配置呈现的是 α7 V 的外观，而不是 α7R III 机内的颜色。
+α7R III 与 A6600 早于 Creative Look，机内只有 Creative Style。它们的 12 种外观全部从 α7 V 移植，但相机 RGB 不按 ForwardMatrix 换算，而是用按实测光谱响应拟合的矩阵（`camera_packs/build_packs.py` 的 `PORT_MATRIX`）：以 α7 IV 代表尚无光谱数据的 α7 V，以 A6400 代表 A6600（两者的 Adobe Standard 矩阵相同）。在 1500 种物体反射率的仿真中，ST 外观的 ΔE2000 中位数在 α7R III 上由 0.51 降至约 0.1，在 A6600 上由 1.50 降至 0.33。机内的 Creative Style 参数不使用；因此其配置呈现的是 α7 V 的外观，而不是这两台相机机内的颜色。
 
 Capture One 与 DxO 的输入映射沿用 α7 V 的标定；Camera Raw 按各机型的 BaselineExposure 与前端增益计算。底座 DCP 使用各自的 Adobe Standard 矩阵，DxO 的高光模型使用样张的拍摄白平衡。相机的饱和度设置会缩放 ARW 中所有外观的 RGB2YCC 增益，因此样张若调过饱和度，生成时先按 MakerNote 记录的饱和度还原增益；α7 IV 的样张为 −3，α7C II 的样张为 +1，还原前两者的配置与饱和度 0 的结果平均相差 1.7–2.7 与 0.4–0.9 ΔE2000。
 

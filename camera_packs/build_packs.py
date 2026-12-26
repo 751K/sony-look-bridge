@@ -10,8 +10,8 @@ Look parameters come from one sample ARW per camera (README of each pack names t
 - Cameras without native FL2/FL3 get them from the α7 V sample (DSC03591): the camera's
   white-balanced RGB goes through SSCS (float path, the camera's parameters), then the camera-RGB
   conversion inv(FM2_A7M5) · FM2_camera from the Adobe Standard D65 ForwardMatrix, rows normalised to
-  sum 1, then the α7 V look without SSCS.
-- Cameras from before Creative Look (PORT_ALL, e.g. the α7R III with Creative Style) get all 12
+  sum 1 (PORT_MATRIX replaces it for the PORT_ALL bodies), then the α7 V look without SSCS.
+- Cameras from before Creative Look (PORT_ALL: the α7R III and A6600 with Creative Style) get all 12
   looks from the α7 V the same way; their own Creative Style IFDs are not used.
 - RGB2YCC blend weights: the camera writes them per shot from the white balance (0x7848, see
   docs/pipeline.md 4.3).  Every look is built twice: daylight (0, 1024, 0, 0) under the plain name
@@ -85,13 +85,20 @@ DAY_RAMP = {"ILCE-1", "ILCE-1M2", "ILCE-6700", "ILCE-7M4", "ILCE-7CM2", "ILCE-7C
 FLUOR = (0, 0, 1024, 0)
 FLUOR_BODIES = {"ILCE-7M5"}       # "Fluor" profiles: fluorescent set 0x7845 + fluor_780f.json tables
 PORTED = ("FL2", "FL3")
-PORT_ALL = {"ILCE-7RM3"}          # Creative Style bodies: every look is ported from the α7 V
+PORT_ALL = {"ILCE-7RM3", "ILCE-6600"}   # Creative Style bodies: every look is ported from the α7 V
+# White-balanced camera RGB -> α7 V camera RGB of the PORT_ALL bodies, instead of Adobe's ForwardMatrices:
+# least squares over 1500 object reflectances at 5900K from measured spectral sensitivities.  The α7 IV
+# stands in for the α7 V, which has not been measured, and the A6400 for the A6600 (same Adobe matrices).
+# Median ΔE2000 in ST: α7R III 0.51 with the ForwardMatrices -> 0.09, A6600 1.50 -> 0.33.
+PORT_MATRIX = {"ILCE-7RM3": [[0.986, 0.009, 0.005], [-0.008, 0.999, 0.009], [-0.001, 0.0, 1.001]],
+               "ILCE-6600": [[0.981, 0.017, 0.002], [-0.051, 1.048, 0.003], [0.004, -0.020, 1.016]]}
 A7M5_SAMPLE = "Sony-A7-V-ILCE-7M5.ARW"
 
 # stem, profile prefix, model (EXIF / Adobe), display name (Camera Raw group), sample file, native FL2/FL3
 CAMERAS = [
     ("Sony-A1", "SonyA1", "ILCE-1", "Sony A1", "Sony-A1-ILCE-1.ARW", False),
     ("Sony-A1-II", "SonyA1M2", "ILCE-1M2", "Sony A1 II", "Sony-A1-II-ILCE-1M2.ARW", False),
+    ("Sony-A6600", "SonyA6600", "ILCE-6600", "Sony A6600", "Sony-A6600-ILCE-6600.ARW", False),
     ("Sony-A6700", "SonyA6700", "ILCE-6700", "Sony A6700", "Sony-A6700-ILCE-6700.ARW", False),
     ("Sony-A7-IV", "SonyA7M4", "ILCE-7M4", "Sony A7 IV", "Sony-A7-IV-ILCE-7M4.ARW", False),
     ("Sony-A7-V", "SonyA7M5", "ILCE-7M5", "Sony A7M5", A7M5_SAMPLE, True),
@@ -175,8 +182,11 @@ def sources(arw, model, a7m5, weights, warm_only=False, highlights="camera"):
         if all(n in looks for n in PORTED):
             return native
         ported = PORTED
-    m = np.linalg.inv(fm2("ILCE-7M5")) @ fm2(model)
-    m = m / m.sum(1, keepdims=True)
+    if model in PORT_MATRIX:
+        m = np.array(PORT_MATRIX[model])
+    else:
+        m = np.linalg.inv(fm2("ILCE-7M5")) @ fm2(model)
+        m = m / m.sum(1, keepdims=True)
     m5 = R.load_looks(a7m5, neutral=True)
 
     def pre(lin):

@@ -56,7 +56,7 @@ CHART_CLIP = 0.515625 * (16383 - 512)      # Sony linear at the green sensor cli
 CLIP = CHART_CLIP                          # Sony linear at the green sensor clip (α7 V; set_clip per body)
 BASELINE_EXPOSURE = {                      # Camera Raw's BaselineExposure (as written into its DNGs)
     "ILCE-7M5": 0.35, "ILCE-7M4": 0.35, "ILCE-7CM2": 0.35, "ILCE-7CR": 0.35, "ILCE-7RM5": 0.35,
-    "ILCE-7RM6": 0.35, "ILME-FX2": 0.35, "DSC-RX1RM3": 0.35,
+    "ILCE-7RM6": 0.35, "ILME-FX2": 0.35, "DSC-RX1RM3": 0.35, "ILCE-6600": 0.35,
     "ILCE-9M3": 0.25,
     "ILCE-1": 0.15, "ILCE-1M2": 0.15, "ILCE-7RM3": 0.15, "ILCE-7SM3": 0.15, "ILME-FX3": 0.15, "ZV-E1": 0.15,
     "ILCE-6700": 0.10, "ILME-FX30": 0.10, "ZV-E10M2": 0.10,

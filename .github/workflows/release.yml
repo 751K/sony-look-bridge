@@ -1,4 +1,4 @@
-# Builds every release asset (18 camera packs, the α7 V video LUT pack with DCTLs, SHA256SUMS.txt).
+# Builds every release asset (19 camera packs, the α7 V video LUT pack with DCTLs, SHA256SUMS.txt).
 # A pushed tag v* gets a draft release with the assets; the notes are written by hand before
 # publishing.  Run it by hand (workflow_dispatch) to get the assets as a workflow artifact only.
 #
