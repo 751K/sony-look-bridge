@@ -1,10 +1,28 @@
-"""Camera Raw's mapping from Sony linear camera RGB to the RGBTable input, from Camera Raw's own pipeline.
+"""Camera Raw's mapping from Sony linear camera RGB to the RGBTable input.
 
-With the default base DCP, Camera Raw's total exposure E = BaselineExposure + log2(largest white balance
-multiplier) is above 0, and Exposure2012 splits it into a linear gain and a highlight rolloff according
-to the image's own statistics: the input of a fixed RGBTable changes from picture to picture. The base
-DCP here carries a BaselineExposureOffset that keeps E at or below -1 for every white balance. Camera Raw
-then uses a fixed path that depends neither on the picture nor on the white balance:
+Two inputs are implemented; FIXED_INPUT selects one for the base DCPs and the look tables together.
+
+Default (FIXED_INPUT = False): the base renders a normally exposed picture with normal contrast, which is
+what Camera Raw's Auto and Basic panel expect. Its BaselineExposureOffset only brings every body to the α7
+V's BaselineExposure (0 on the α7 V, up to +0.25), and its ProfileToneCurve is an ordinary camera curve
+(base_curve_points, close to the one Camera Raw uses for profiles without a curve). The table input is the
+chart calibration of acr_encoding.py (measured with an identity curve), scaled by each body's green clip
+level, followed by that curve through the RGBTone kernel; both are inverted when the look table is built,
+so the curve does not change the rendering at default settings. With an identity curve instead, Auto still
+raises Exposure by 0.1-0.75 stops more than with Adobe Color. Highlights of high-contrast scenes can come
+out slightly brighter than the camera (0.1-0.5 L*), because Exposure2012 adapts to the picture (below).
+
+Fixed (FIXED_INPUT = True, releases 4.1.0 and 5.0.0): a base about 4.5 stops darker makes the input the
+same for every picture, but Camera Raw's Auto and the Basic sliders act before the look table and see that
+dark picture: Auto raises Exposure by up to 1.8 stops and Blacks -20 darkens the mid-tones about six times
+as much as with Adobe Color (issue #7). Only for reference renders without adjustments.
+
+The fixed input in detail. With the default base DCP, Camera Raw's total exposure E = BaselineExposure +
+log2(largest white balance multiplier) is above 0, and Exposure2012 splits it into a linear gain and a
+highlight rolloff according to the image's own statistics: the input of a fixed RGBTable changes from
+picture to picture. The fixed base DCP carries a BaselineExposureOffset that keeps E at or below -1 for
+every white balance. Camera Raw then uses a fixed path that depends neither on the picture nor on the
+white balance:
 
     ABCtoRGB      camera -> linear ProPhoto (identity for this base), with a soft colour limit: a
                   channel above a quarter of its own clip level is pulled towards the brighter channels
@@ -28,12 +46,14 @@ holds within about 0.3 ΔE2000 for highlights from 2600K to 7000K.
 
 BASELINE_EXPOSURE lists Camera Raw's BaselineExposure per body; the offset is chosen so that BaselineExposure
 + offset is the same for all. CLIP follows each body's front-end gain (set_clip). A body missing from the
-list keeps the chart calibration of acr_encoding.py on a base without an offset.
+list gets no offset and the chart calibration.
 """
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-CLIP = 0.515625 * (16383 - 512)            # Sony linear at the green sensor clip (α7 V; set_clip per body)
+FIXED_INPUT = False                        # True: the 4.1.0 / 5.0.0 base (see above)
+CHART_CLIP = 0.515625 * (16383 - 512)      # Sony linear at the green sensor clip of the chart calibration (α7 V)
+CLIP = CHART_CLIP                          # Sony linear at the green sensor clip (α7 V; set_clip per body)
 BASELINE_EXPOSURE = {                      # Camera Raw's BaselineExposure (as written into its DNGs)
     "ILCE-7M5": 0.35, "ILCE-7M4": 0.35, "ILCE-7CM2": 0.35, "ILCE-7CR": 0.35, "ILCE-7RM5": 0.35,
     "ILCE-7RM6": 0.35, "ILME-FX2": 0.35, "DSC-RX1RM3": 0.35,
@@ -71,6 +91,8 @@ def supported(model):
 
 def offset(model):
     """BaselineExposureOffset for the base DCP of this body."""
+    if not FIXED_INPUT:                    # same exposure as the α7 V, on which the chart was measured
+        return round(BASELINE_EXPOSURE["ILCE-7M5"] - BASELINE_EXPOSURE[model], 6)
     return round(GAIN_EV - 1.0 - BASELINE_EXPOSURE[model], 6)
 
 
@@ -122,20 +144,38 @@ def tone_table():
 
 _TABLE = tone_table()
 
+BASE_X = np.array([0, 0.02, 0.05, 0.1, 0.18, 0.3, 0.45, 0.65, 0.85, 1])    # control points of the default curve
+BASE_P, BASE_B = 1.5, 0.15
 
-def tone(x):
+
+def base_curve_points():
+    """ProfileToneCurve control points of the default base: (1 + b) x^p / (x^p + b), 0.18 -> 0.39."""
+    y = (1 + BASE_B) * BASE_X ** BASE_P / (BASE_X ** BASE_P + BASE_B)
+    return np.c_[BASE_X, y].astype(np.float32).astype(np.float64)
+
+
+def base_table():
+    """The rgb_tone stage's table for the default base (natural spline, as Camera Raw evaluates it)."""
+    p = base_curve_points()
+    x = np.arange(TABLE_SIZE + 1) / TABLE_SIZE
+    t = np.clip(CubicSpline(p[:, 0], p[:, 1], bc_type="natural")(x), 0.0, 1.0)
+    return np.r_[t, t[-1]]
+
+
+_BASE_TABLE = base_table()
+
+
+def tone(x, table=_TABLE):
     s = np.clip(x, 0.0, 1.0) * TABLE_SIZE
     i = np.minimum(s.astype(np.int64), TABLE_SIZE)
     f = s - i
-    return _TABLE[i] + f * (_TABLE[i + 1] - _TABLE[i])
+    return table[i] + f * (table[i + 1] - table[i])
 
 
-_TOP = int(np.argmax(np.diff(_TABLE) <= 0))   # the curve rises strictly up to here (u > 5)
-
-
-def tone_inverse(y):
-    xs = np.arange(_TOP + 1) / TABLE_SIZE
-    return np.interp(np.clip(y, 0.0, 1.0), _TABLE[:_TOP + 1], xs)
+def tone_inverse(y, table=_TABLE):
+    top = int(np.argmax(np.diff(table) <= 0))    # the curve rises strictly up to here (fixed input: u > 5)
+    xs = np.arange(top + 1) / TABLE_SIZE
+    return np.interp(np.clip(y, 0.0, 1.0), table[:top + 1], xs)
 
 
 def _order(rgb):
@@ -153,25 +193,25 @@ def _place(rgb, lo, mid, hi):
     return out
 
 
-def rgb_tone(rgb):
+def rgb_tone(rgb, table=_TABLE):
     """SIMDLinearToneSDR_32 with the pre-mix flag (Camera Raw's rgb_tone kernel)."""
     hi, mid, lo, t = _order(rgb)
     h = hi + (mid - hi) * t * t / 2
     l = lo + (mid - lo) * (1 - t) ** 2 / 2
-    Hp, Lp = tone(h), tone(l)
+    Hp, Lp = tone(h, table), tone(l, table)
     d = 1 / (t * t - t + 2)
     H = np.clip(d * ((t - 1) * t * t * Lp - (t ** 3 - 2 * t * t + t - 2) * Hp), 0, 1)
     L = np.clip(d * ((t ** 3 - t * t + 2) * Lp - t * (t - 1) ** 2 * Hp), 0, 1)
     return _place(rgb, L, L + t * (H - L), H)
 
 
-def rgb_tone_inverse(out):
+def rgb_tone_inverse(out, table=_TABLE):
     hi, mid, lo, t = _order(out)
     a11, a12 = -(t ** 3 - 2 * t * t + t - 2), (t - 1) * t * t
     a21, a22 = -t * (t - 1) ** 2, t ** 3 - t * t + 2
     det = (a11 * a22 - a12 * a21) / (t * t - t + 2)
-    h = tone_inverse((a22 * hi - a12 * lo) / det)
-    l = tone_inverse((a11 * lo - a21 * hi) / det)
+    h = tone_inverse((a22 * hi - a12 * lo) / det, table)
+    l = tone_inverse((a11 * lo - a21 * hi) / det, table)
     p, q = (1 - t) * t * t / 2, t * (1 - t) ** 2 / 2         # h = (1 - p) HI + p LO,  l = q HI + (1 - q) LO
     det2 = (1 - p) * (1 - q) - p * q
     HI = ((1 - q) * h - p * l) / det2
@@ -233,31 +273,38 @@ def inverse(v, w=SOFT_LIMIT_WB):
     return soft_limit_inverse(x / K, w) * CLIP
 
 
-# --- per body: new path where BaselineExposure is known, chart calibration otherwise ---------------------
+# --- per body ---------------------------------------------------------------------------------------------
 
 def _exif_model(unique_camera_model):
     return unique_camera_model.removeprefix("Sony ")
 
 
+def _fixed(unique_camera_model):
+    return FIXED_INPUT and supported(_exif_model(unique_camera_model))
+
+
 def base_entries(unique_camera_model):
     """DCP entries that set up the RGBTable input for this body (ProfileToneCurve, BaselineExposureOffset)."""
     model = _exif_model(unique_camera_model)
-    if not supported(model):
-        return [("ProfileToneCurve", 11, [0.0, 0.0, 1.0, 1.0])]
-    return [("ProfileToneCurve", 11, tone_curve_points().ravel().tolist()),
-            ("BaselineExposureOffset", 10, [offset(model)])]
+    points = tone_curve_points() if _fixed(unique_camera_model) else base_curve_points()
+    entries = [("ProfileToneCurve", 11, points.ravel().tolist())]
+    if supported(model) and offset(model):
+        entries.append(("BaselineExposureOffset", 10, [offset(model)]))
+    return entries
 
 
 def table_to_linear(unique_camera_model, v):
     """RGBTable input -> Sony linear RGB for this body's base DCP."""
-    if supported(_exif_model(unique_camera_model)):
+    if _fixed(unique_camera_model):
         return inverse(v)
     import acr_encoding
-    return np.minimum(acr_encoding.inverse(v), acr_encoding.CLIP)
+    x = rgb_tone_inverse(np.clip(np.asarray(v, np.float64), 0, 1) ** 1.8, _BASE_TABLE)
+    return np.minimum(acr_encoding.inverse(np.clip(x, 0, None) ** (1 / 1.8)) * (CLIP / CHART_CLIP), CLIP)
 
 
 def linear_to_table(unique_camera_model, lin):
-    if supported(_exif_model(unique_camera_model)):
+    if _fixed(unique_camera_model):
         return forward(lin)
     import acr_encoding
-    return acr_encoding.forward(lin)
+    x = acr_encoding.forward(np.asarray(lin, np.float64) * (CHART_CLIP / CLIP)) ** 1.8
+    return np.clip(rgb_tone(x, _BASE_TABLE), 0, None) ** (1 / 1.8)

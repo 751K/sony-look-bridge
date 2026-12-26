@@ -3,9 +3,9 @@
 
 Base: 'SonyA7M5 Linear Base.dcp' - Adobe Standard's ColorMatrix1/2 (white balance stays Adobe's),
 ForwardMatrix = linear ProPhoto -> XYZ D50 (so ACR's working RGB is the white-balanced camera RGB itself),
-DefaultBlackRender = none, no HueSatMap / LookTable. For bodies listed in acr_input.BASELINE_EXPOSURE it also
-carries a BaselineExposureOffset and a stretching ProfileToneCurve (acr_input.py); otherwise the tone curve
-is the identity.
+DefaultBlackRender = none, no HueSatMap / LookTable, and an ordinary ProfileToneCurve that the look tables
+invert. Bodies whose BaselineExposure differs from the α7 V's also get a small BaselineExposureOffset
+(acr_input.py).
 Looks: XMP 'Look' presets on that base with an RGBTable (ProPhoto primaries, gamma 1.8).
 
 RGBTable binary (crs_table.py for the string form):
